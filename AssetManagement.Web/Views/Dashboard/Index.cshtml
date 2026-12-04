@@ -1,0 +1,152 @@
+﻿@model List<AssetManagement.Web.DTOs.ActivoResumenDto>
+
+@{
+    ViewData["Title"] = "Dashboard de Activos";
+    var resumenClases = ViewBag.ActivosPorClase as List<AssetManagement.Web.DTOs.ActivosPorClaseDto> ?? new List<AssetManagement.Web.DTOs.ActivosPorClaseDto>();
+}
+
+<div class="container-fluid mt-4 mb-5">
+    <h2 class="mb-4 fw-bold"> Dashboard de Gestión de Activos - Persona 4</h2>
+
+    <div class="row text-white mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card bg-primary shadow border-0">
+                <div class="card-body py-4">
+                    <h6 class="card-title text-uppercase fw-semibold">Total del Valor de Adquisición</h6>
+                    <h3 class="fw-bold mb-0">$@string.Format("{0:N2}", ViewBag.TotalAdquisicion ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card bg-success shadow border-0">
+                <div class="card-body py-4">
+                    <h6 class="card-title text-uppercase fw-semibold">Total del Valor Neto</h6>
+                    <h3 class="fw-bold mb-0">$@string.Format("{0:N2}", ViewBag.TotalNeto ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-dark text-white fw-semibold">
+                     Total de Activos por Clase (Cantidad)
+                </div>
+                <div class="card-body">
+                    <canvas id="graficaActivosClase"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-dark text-white fw-semibold">
+                     Comparativa Financiera (Adquisición vs Neto)
+                </div>
+                <div class="card-body">
+                    <canvas id="graficaComparativa"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow border-0 mb-4">
+        <div class="card-header bg-secondary text-white fw-semibold">
+             Listado General de Activos Disponibles
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Descripción</th>
+                            <th>Clase</th>
+                            <th>Responsable</th>
+                            <th>Estado</th>
+                            <th>Valor Adquisición</th>
+                            <th>Valor Neto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Count > 0)
+                        {
+                            foreach (var activo in Model)
+                            {
+                                <tr>
+                                    <td>@activo.DescripcionActivo</td>
+                                    <td>@activo.Clase</td>
+                                    <td>@activo.Responsable</td>
+                                    <td><span class="badge bg-info text-dark">@activo.Estado</span></td>
+                                    <td>$@string.Format("{0:N2}", activo.ValorAdquisicion)</td>
+                                    <td>$@string.Format("{0:N2}", activo.ValorNeto)</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No hay activos registrados en la base de datos todavía. (Esperando registros de Persona 3)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const datosClases = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(resumenClases));
+
+        const labels = datosClases.map(x => x.clase || 'Sin Clase');
+        const cantidades = datosClases.map(x => x.cantidad || 0);
+        const adquisicionTotal = datosClases.map(x => x.valorAdquisicionTotal || 0);
+        const netoTotal = datosClases.map(x => x.valorNetoTotal || 0);
+
+        const ctxBar = document.getElementById('graficaActivosClase').getContext('2d');
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Cantidad de Activos',
+                    data: cantidades,
+                    backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        const ctxLine = document.getElementById('graficaComparativa').getContext('2d');
+        new Chart(ctxLine, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Valor Adquisición',
+                        data: adquisicionTotal,
+                        backgroundColor: 'rgba(13, 110, 253, 0.7)'
+                    },
+                    {
+                        label: 'Valor Neto',
+                        data: netoTotal,
+                        backgroundColor: 'rgba(25, 135, 84, 0.7)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
+}
